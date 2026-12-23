@@ -1,48 +1,3 @@
-# #Step3: Build Streamlit frontend
-# import streamlit as st
-# from main import get_data_from_database
-# st.set_page_config(
-#     page_title="AI Data Analyst 2.0",
-#     page_icon="🤖",
-#     layout="centered"
-# )
-
-# st.title("🤖 AI Data Analyst 2.0")
-# st.markdown("Ask questions about your data in natural language.")
-
-# user_query = st.text_area("💬 Enter your question:", placeholder="e.g., Total products sold in 2025")
-
-# if st.button("Analyze"):
-#     if user_query.strip() == "":
-#         st.warning("Please enter a question to analyze.")
-#     else:
-#         with st.spinner("Analyzing your query..."):
-#             database_response = get_data_from_database(user_query)
-#             fixed_answer = f"🔍 Here's the analysis for your query:\n\n**{database_response}**"
-
-
-#         sql_query, database_response = get_data_from_database(user_query)
-
-#         st.success("Analysis complete!")
-#         st.subheader("Generated SQL")
-#         st.code(sql_query, language="sql")
-
-#         st.subheader("Query Output")
-#         st.write(database_response)
-
-
-#         # st.success("Analysis complete!")
-#         # st.markdown(fixed_answer)
-
-# st.markdown("""
-#     <style>
-#     textarea {
-#         font-size: 16px !important;
-#     }
-#     </style>
-# """, unsafe_allow_html=True)
-
-
 
 # Step 3: Professional Streamlit Frontend
 
@@ -52,7 +7,7 @@ from main import get_data_from_database
 
 # Page configuration
 st.set_page_config(
-    page_title="AI Data Analyst",
+    page_title="QueryMind AI",
     page_icon="🤖",
     layout="wide"
 )
@@ -102,7 +57,7 @@ st.markdown("""
 
 # Header
 st.markdown(
-    '<div class="main-title">🤖 AI Data Analyst</div>',
+    '<div class="main-title">🤖 QueryMind AI </div>',
     unsafe_allow_html=True
 )
 
@@ -264,7 +219,7 @@ st.divider()
 st.markdown(
     """
     <div style="text-align:center; color:#94a3b8; font-size:13px;">
-        AI Data Analyst | Powered by LangChain, Ollama & SQLite
+        QueryMind AI | Powered by LangChain, Ollama & SQLite
     </div>
     """,
     unsafe_allow_html=True

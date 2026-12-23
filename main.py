@@ -133,6 +133,42 @@ def text_to_sql(schema, user_prompt):
 
     return cleaned_response
 
+def get_data_from_database(prompt):
+    schema = extract_schema(db_url)
+    sql_query = text_to_sql(schema, prompt)
+    conn = sqlite3.connect("amazon.db")
+
+    try:
+        conn.execute("PRAGMA query_only = ON")
+
+        # Validate generated SQL
+        conn.execute("EXPLAIN QUERY PLAN " + sql_query)
+
+        cursor = conn.cursor()
+        cursor.execute(sql_query)
+
+        # Extract column names
+        columns = [description[0] for description in cursor.description]
+
+        # Fetch query results
+        results = cursor.fetchall()
+
+        # Convert results into DataFrame
+        results_df = pd.DataFrame(results, columns=columns)
+
+        print("USER QUESTION:", prompt)
+        print("GENERATED SQL:", sql_query)
+        print("QUERY RESULTS:", results)
+
+        # Always return exactly two values
+        return sql_query, results_df
+
+    except Exception as e:
+        print("SQL EXECUTION ERROR:", e)
+        return sql_query, f"SQL Error: {str(e)}"
+
+    finally:
+        conn.close()
 
 
 # def text_to_sql(schema, prompt):
@@ -172,42 +208,3 @@ def text_to_sql(schema, user_prompt):
 #     print("QUERY RESULTS:", results)
     
 #     return results
-
-
-
-def get_data_from_database(prompt):
-    schema = extract_schema(db_url)
-    sql_query = text_to_sql(schema, prompt)
-    conn = sqlite3.connect("amazon.db")
-
-    try:
-        conn.execute("PRAGMA query_only = ON")
-
-        # Validate generated SQL
-        conn.execute("EXPLAIN QUERY PLAN " + sql_query)
-
-        cursor = conn.cursor()
-        cursor.execute(sql_query)
-
-        # Extract column names
-        columns = [description[0] for description in cursor.description]
-
-        # Fetch query results
-        results = cursor.fetchall()
-
-        # Convert results into DataFrame
-        results_df = pd.DataFrame(results, columns=columns)
-
-        print("USER QUESTION:", prompt)
-        print("GENERATED SQL:", sql_query)
-        print("QUERY RESULTS:", results)
-
-        # Always return exactly two values
-        return sql_query, results_df
-
-    except Exception as e:
-        print("SQL EXECUTION ERROR:", e)
-        return sql_query, f"SQL Error: {str(e)}"
-
-    finally:
-        conn.close()
