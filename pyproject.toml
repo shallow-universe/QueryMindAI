@@ -11,3 +11,8 @@ dependencies = [
     "sqlalchemy>=2.0.44",
     "streamlit>=1.50.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
