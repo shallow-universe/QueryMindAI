@@ -15,6 +15,7 @@ dependencies = [
     { name = "langchain-community" },
     { name = "langchain-core" },
     { name = "langchain-ollama" },
+    { name = "ollama" },
     { name = "sqlalchemy" },
     { name = "streamlit" },
 ]
@@ -29,6 +30,7 @@ requires-dist = [
     { name = "langchain-community", specifier = ">=0.3.31" },
     { name = "langchain-core", specifier = ">=0.3.79" },
     { name = "langchain-ollama", specifier = ">=0.3.10" },
+    { name = "ollama", specifier = ">=0.6.0" },
     { name = "sqlalchemy", specifier = ">=2.0.44" },
     { name = "streamlit", specifier = ">=1.50.0" },
 ]
