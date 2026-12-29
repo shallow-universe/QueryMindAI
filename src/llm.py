@@ -1,4 +1,5 @@
 import re
+import ollama
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import OllamaLLM
@@ -23,8 +24,42 @@ Rules:
 """
 
 
+def get_available_models():
+    """
+    Retrieve locally installed Ollama models.
+
+    Returns:
+        list[str]: Sorted list of available model names.
+    """
+    response = ollama.list()
+
+    models = (
+        response.models
+        if hasattr(response, "models")
+        else response.get("models", [])
+    )
+
+    model_names = []
+
+    for model in models:
+        if isinstance(model, dict):
+            name = model.get("model") or model.get("name")
+        else:
+            name = (
+                getattr(model, "model", None)
+                or getattr(model, "name", None)
+            )
+
+        if name:
+            model_names.append(name)
+
+    return sorted(set(model_names))
+
+
 class SQLGenerator:
     def __init__(self, model_name=DEFAULT_MODEL):
+        self.model_name = model_name
+
         self.model = OllamaLLM(
             model=model_name,
             temperature=MODEL_TEMPERATURE
