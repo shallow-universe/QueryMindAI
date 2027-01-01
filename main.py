@@ -1,81 +1,67 @@
+
+import httpx
 import streamlit as st
 
-from src.config import DEFAULT_MODEL
-from src.llm import SQLGenerator, get_available_models
-from src.query_service import QueryService
+
+API_BASE_URL = "http://127.0.0.1:8000"
 
 
 st.set_page_config(
     page_title="QueryMindAI",
-    layout="wide"
+    layout="wide",
 )
 
 st.title("QueryMindAI")
 st.write("Ask questions about your database in natural language.")
 
 
-# Cache model discovery briefly to avoid repeated Ollama API calls.
 @st.cache_data(ttl=30)
-def load_available_models():
-    return get_available_models()
-
-
-# Create a separate cached service for each selected model.
-@st.cache_resource
-def get_query_service(model_name):
-    generator = SQLGenerator(model_name=model_name)
-
-    return QueryService(generator=generator)
-
-
-# Retrieve available Ollama models.
-try:
-    available_models = load_available_models()
-
-except Exception as error:
-    st.error(
-        "Unable to connect to Ollama. "
-        "Please ensure the Ollama service is running."
+def get_available_models():
+    response = httpx.get(
+        f"{API_BASE_URL}/models",
+        timeout=10,
     )
-    st.caption(str(error))
+    response.raise_for_status()
+
+    return response.json()
+
+
+# Retrieve available models from FastAPI.
+try:
+    model_data = get_available_models()
+
+    available_models = model_data["models"]
+    default_model = model_data["default_model"]
+
+except httpx.HTTPStatusError as error:
+    st.error(
+        f"Unable to retrieve models: "
+        f"{error.response.text}"
+    )
     st.stop()
 
-
-if not available_models:
-    st.warning(
-        "No Ollama models found. "
-        "Please install a model using 'ollama pull'."
+except httpx.RequestError:
+    st.error(
+        "Unable to connect to QueryMindAI API. "
+        "Please ensure the FastAPI server is running."
     )
     st.stop()
 
 
 # Model selection.
-default_index = (
-    available_models.index(DEFAULT_MODEL)
-    if DEFAULT_MODEL in available_models
-    else 0
-)
+default_index = available_models.index(default_model)
 
 selected_model = st.selectbox(
     "Select Ollama Model",
     options=available_models,
-    index=default_index
+    index=default_index,
 )
 
 
-# Initialize service using selected model.
-try:
-    service = get_query_service(selected_model)
-
-except Exception as error:
-    st.error(f"Unable to initialize selected model: {error}")
-    st.stop()
-
-
-# User query input.
+# User question.
 question = st.text_area(
     "Enter your question",
-    placeholder="Show the first 5 products"
+    placeholder="Show the first 5 products",
 )
 
 
@@ -89,18 +75,42 @@ if st.button("Generate Query"):
             with st.spinner(
                 f"Generating query using {selected_model}..."
             ):
-                sql, results = service.process_question(question)
+                response = httpx.post(
+                    f"{API_BASE_URL}/query",
+                    json={
+                        "question": question,
+                        "model_name": selected_model,
+                    },
+                    timeout=180,
+                )
+
+                response.raise_for_status()
+                data = response.json()
 
             st.subheader("Generated SQL")
-            st.code(sql, language="sql")
+            st.code(
+                data["generated_sql"],
+                language="sql",
+            )
 
             st.subheader("Query Results")
             st.dataframe(
-                results,
-                use_container_width=True
+                data["results"],
+                width=True,
             )
 
-        except Exception as error:
+        except httpx.HTTPStatusError as error:
+            try:
+                detail = error.response.json().get(
+                    "detail",
+                    error.response.text,
+                )
+            except ValueError:
+                detail = error.response.text
+
+            st.error(f"API Error: {detail}")
+
+        except httpx.RequestError as error:
             st.error(
-                f"Unable to process query: {error}"
+                f"Unable to communicate with the API: {error}"
             )
