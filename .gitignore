@@ -10,6 +10,9 @@ __pycache__/
 # IDE
 .vscode/
 .idea/
+.agents/
+.aws/
+.codex/
 
 # Testing
 .pytest_cache/

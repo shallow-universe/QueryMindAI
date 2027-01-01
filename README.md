@@ -1,33 +1,33 @@
-# AI Data Analyst 2.0
+# QueryMindAI
 
 Turn natural language questions into executable SQL against your local SQLite database. This project uses LangChain with local Ollama models and runs on the ultra-fast `uv` Python package manager.
 
 ## Features
-- Automatic schema extraction from `amazon.db`
+- Automatic schema extraction from `data/amazon.db`
 - Natural language to SQL using local LLM (Ollama)
 - Deterministic SQL generation (`temperature=0`)
 - Easily switch models (e.g. DeepSeek-R1 vs QwenCoder)
-- Simple Python API (`get_data_from_database(prompt)`) for integration
+- FastAPI backend and Streamlit frontend
 - Fast environment setup and dependency management via `uv`
 
 ## Tech Stack
 - Python 3.11+
-- SQLite (`amazon.db`)
+- SQLite (`data/amazon.db`)
 - SQLAlchemy for schema introspection
 - LangChain Core + Community + Ollama integration
 - Ollama local models (recommend: `qwen2.5-coder:7b` for speed)
 - `uv` for dependency resolution, syncing, and running
 
 ## Architecture
-1. Extract schema using SQLAlchemy inspector
-2. Feed schema + user question to an LLM prompt template
-3. Model returns a SQL query (reasoning models may include `<think>` blocks – we strip or avoid them)
-4. Execute SQL safely against `amazon.db`
-5. Return results list
+1. FastAPI extracts the SQLite schema using SQLAlchemy
+2. The schema and question are sent to a local Ollama model
+3. The generated read-only SQL is validated and executed against SQLite
+4. The API returns the SQL and result rows
+5. Streamlit displays the result through the API
 
 ```
-main.py
-└─ extract_schema() -> text_to_sql() -> get_data_from_database()
+main.py (Streamlit UI)
+└─ FastAPI `/query` -> QueryService -> SQLGenerator + Database
 ```
 
 ## Prerequisites
@@ -41,7 +41,11 @@ main.py
     ```bash
     ollama pull deepseek-r1:8b
     ```
-- Ensure `amazon.db` exists in the project root.
+- The application database is `data/amazon.db`.
+- To create a local sample database, run:
+  ```bash
+  uv run python tests/fixtures/create_database.py
+  ```
 
 ## Setup (UV)
 No need to manually create a virtual environment—`uv` handles it.
@@ -53,8 +57,11 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 # Install dependencies from pyproject.toml
 uv sync
 
-# Run a module or script
-uv run python main.py
+# Start the API
+uv run uvicorn src.api.app:app --reload
+
+# In a second terminal, start the frontend
+uv run streamlit run main.py
 ```
 
 To add a new dependency:
@@ -69,35 +76,22 @@ uv sync
 ```
 
 ## Usage
-Python API example:
-```python
-from main import get_data_from_database
-results = get_data_from_database("Show the first 5 products")
-print(results)
-```
 
-Direct script run (if you extend `main.py` with CLI later):
-```bash
-uv run python main.py
-```
+Start the API and frontend using the commands above, then open the Streamlit URL
+shown in the terminal. The API also exposes `/health`, `/models`, and `/query`.
 
 ### Switching Models
-Edit `main.py`:
-```python
-model = OllamaLLM(model="qwen2.5-coder:7b", temperature=0)
-```
+Select an installed model in the Streamlit UI, or pass `model_name` to the
+`/query` endpoint. The default model is configured in `src/config.py`.
 If you use DeepSeek-R1 models and see long delays, they generate hidden reasoning. Mitigations:
 - Add: "Do not use <think> tags." to system prompt
 - Strip with regex: `re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL)`
 - Prefer a non-reasoning coder model for performance
 
-### Validating Generated SQL (Optional)
-Before execution you can add a lightweight validator:
-```python
-if not sql_query.lower().startswith("select"):
-    raise ValueError("Only SELECT queries are allowed.")
-```
-Add more guards (block DROP/DELETE/UPDATE) for safety.
+### SQL Safety
+
+The database layer rejects empty, non-`SELECT`, and non-`WITH` statements and
+also opens SQLite in query-only mode before execution.
 
 ## Performance Tips
 - Use smaller local models (`qwen2.5-coder:7b`) for snappy responses
@@ -114,10 +108,10 @@ Add more guards (block DROP/DELETE/UPDATE) for safety.
 | Ollama connection error | Service not running | Run `ollama serve` or open app |
 
 ## Roadmap / Ideas
-- Streamlit frontend (`frontend.py`) to ask questions interactively
+- Improve the Streamlit frontend
 - Add SQL validation & sandboxing
 - Implement caching layer for repeated queries
-- Add tests (unit test for `text_to_sql` stub + schema extraction)
+- Expand API, SQL validation, and integration tests
 - Support multiple databases (Postgres, DuckDB)
 
 ## Security Notes

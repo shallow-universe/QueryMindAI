@@ -1,4 +1,6 @@
 
+import pandas as pd
+
 from src.query_service import QueryService
 
 
@@ -8,7 +10,9 @@ class FakeDatabase:
         return "products(id, name)"
 
     def execute_query(self, query):
-        return [{"id": 1, "name": "Laptop"}]
+        return pd.DataFrame([
+            {"id": 1, "name": "Laptop"}
+        ])
 
 
 class FakeGenerator:
